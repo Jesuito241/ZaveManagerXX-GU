@@ -1,23 +1,57 @@
-name: Build APK
+name: Build APK from ZIP
+
 on:
   push:
+    paths:
+      - 'MHGU-Save-Manager-Android-editor-fase1.zip'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: unzip -q MHGU-Save-Manager-Android.zip -d proj
-      - uses: actions/setup-java@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check and extract project ZIP
+        shell: bash
+        run: |
+          ZIP_FILE="MHGU-Save-Manager-Android-editor-fase1.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "No se encontro $ZIP_FILE en la raiz del repositorio."
+            echo "Sube el ZIP con ese nombre exacto."
+            exit 1
+          fi
+          mkdir -p project-src
+          unzip -q "$ZIP_FILE" -d project-src
+          if [ ! -f project-src/settings.gradle ] || [ ! -f project-src/app/build.gradle ]; then
+            echo "El ZIP no contiene la estructura Android esperada en su raiz."
+            find project-src -maxdepth 3 -type f | head -80
+            exit 1
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle assembleDebug --no-daemon
-        working-directory: proj
-      - uses: actions/upload-artifact@v4
+
+      - name: Build debug APK
+        run: gradle -p project-src assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: MHGU-Save-Manager-APK
-          path: proj/app/build/outputs/apk/debug/app-debug.apk
+          path: project-src/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
