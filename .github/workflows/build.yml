@@ -1,9 +1,9 @@
-name: Build APK from ZIP
+name: Build MHXX-GU Tool APK from ZIP
 
 on:
   push:
     paths:
-      - 'MHGU-Save-Manager-Android-editor-fase1.zip'
+      - 'MHXX-GU-Tool.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ jobs:
       - name: Check and extract project ZIP
         shell: bash
         run: |
-          ZIP_FILE="MHGU-Save-Manager-Android-editor-fase1.zip"
+          ZIP_FILE="MHXX-GU-Tool.zip"
           if [ ! -f "$ZIP_FILE" ]; then
             echo "No se encontro $ZIP_FILE en la raiz del repositorio."
             echo "Sube el ZIP con ese nombre exacto."
@@ -51,7 +51,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MHGU-Save-Manager-APK
+          name: MHXX-GU-Tool-APK
           path: project-src/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           
