@@ -1,9 +1,9 @@
-name: Build MHXX-GU Tool APK from ZIP
+name: Build ZaveManagerXX/GU APK from ZIP
 
 on:
   push:
     paths:
-      - 'MHXX-GU-Tool.zip'
+      - 'ZaveManagerXX-GU.zip'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
@@ -20,7 +20,7 @@ jobs:
       - name: Check and extract project ZIP
         shell: bash
         run: |
-          ZIP_FILE="MHXX-GU-Tool.zip"
+          ZIP_FILE="ZaveManagerXX-GU.zip"
           if [ ! -f "$ZIP_FILE" ]; then
             echo "No se encontro $ZIP_FILE en la raiz del repositorio."
             echo "Sube el ZIP con ese nombre exacto."
@@ -28,7 +28,7 @@ jobs:
           fi
           mkdir -p project-src
           unzip -q "$ZIP_FILE" -d project-src
-          if [ ! -f project-src/settings.gradle ] || [ ! -f project-src/app/build.gradle ]; then
+          if [ ! -f project-src/settings.gradle ] || [ ! -f project-src/app/build.gradle ] || [ ! -f project-src/gradlew ]; then
             echo "El ZIP no contiene la estructura Android esperada en su raiz."
             find project-src -maxdepth 3 -type f | head -80
             exit 1
@@ -40,18 +40,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle 8.9
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Prepare Android SDK
+        shell: bash
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKM" ]; then
+            yes | "$SDKM" --licenses > /dev/null || true
+            "$SDKM" "platforms;android-30" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
 
       - name: Build debug APK
-        run: gradle -p project-src assembleDebug --no-daemon
+        working-directory: project-src
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MHXX-GU-Tool-APK
+          name: ZaveManagerXX-GU-APK
           path: project-src/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
